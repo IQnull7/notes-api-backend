@@ -13,15 +13,6 @@ app.use(express.urlencoded({extended: true}));
 app.use('/auth', authRouter)
 app.use('/notes', notesRouter);
 
-function logger(req, res, next){
-  console.log("Method: ", req.method);
-  console.log("URL: ", req.url);
-  console.log("Logger Added.");
-  next();
-}
-
-app.use(logger);
-
 app.get('/', async function (req, res) { 
     res.render("index", {
       name: 'Abhinav'

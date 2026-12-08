@@ -3,6 +3,7 @@
     "start": "node app.js"
   },
   "dependencies": {
+    "@google/genai": "^3.8.0",
     "bcrypt": "^6.0.0",
     "dotenv": "^17.4.2",
     "ejs": "^6.0.1",
