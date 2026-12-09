@@ -107,7 +107,7 @@ router.put('/:id', authenticate, validateCreateNote, async (req, res, next) => {
     const {title, content} = req.body;
     try{
         const result = await pool.query(
-            "UPDATE notes SET title = $1, content = $2 WHERE id = $3 and user_id = $4 RETURNING *", [title, content, id, user_id]
+            "UPDATE notes SET title = $1, content = $2, summary = NULL WHERE id = $3 and user_id = $4 RETURNING *", [title, content, id, user_id]
         );
         if(result.rowCount === 0){
             return res.status(404).json({
@@ -132,12 +132,12 @@ router.patch('/:id', authenticate, validatePatchNote, async (req, res, next) => 
         let result;
         if(title !== undefined && content !== undefined){
             result = await pool.query(
-                "UPDATE notes SET title = $1, content = $2 WHERE id = $3 and user_id = $4 RETURNING *", [title, content, id, user_id]
+                "UPDATE notes SET title = $1, content = $2, summary = NULL WHERE id = $3 and user_id = $4 RETURNING *", [title, content, id, user_id]
             );
         }
         else if(content !== undefined){
             result = await pool.query(
-                "UPDATE notes SET content = $1 WHERE id = $2 and user_id = $3 RETURNING *", [content, id, user_id]
+                "UPDATE notes SET content = $1, summary = NULL WHERE id = $2 and user_id = $3 RETURNING *", [content, id, user_id]
             );
             
         }else if(title !== undefined){
