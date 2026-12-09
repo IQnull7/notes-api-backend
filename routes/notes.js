@@ -5,6 +5,8 @@ const router = express.Router();
 const {authenticate} = require('../middleware/auth')
 const {validateCreateNote, validatePatchNote} = require('../middleware/validation');
 
+const { summarize } = require('../services/ai')
+const MAX_SUMMARY_INPUT_CHARS = 15000
 
 router.get('/', authenticate, async (req, res, next) => {
     const user_id = req.user.userId
@@ -158,6 +160,45 @@ router.patch('/:id', authenticate, validatePatchNote, async (req, res, next) => 
     }
 
 });
+
+router.post('/:id/summarize', authenticate, async(req, res, next) => {
+    const id = req.params.id
+    const user_id = req.user.userId
+    try{
+        let result = await pool.query('select * from notes where id = $1 and user_id = $2', [id, user_id])
+        if(result.rowCount === 0) return res.status(404).json({
+            error: "Note not found."
+        })
+        const existingSummary = result.rows[0].summary?.trim()
+        if(existingSummary){
+            return res.status(200).json({
+                summary: existingSummary,
+                data: result.rows[0]
+            })
+        }
+        const content = (result.rows[0].content || "").trim()
+        if(content.length < 100) return res.status(400).json({
+            error: "Note too short to summarize."
+        })
+        
+        const truncatedContent = content.slice(0, MAX_SUMMARY_INPUT_CHARS)
+        const summary = await summarize(truncatedContent)
+
+        if(!summary) return res.status(500).json({
+            error: "Failed to generate summary."
+        })
+
+        result = await pool.query('update notes set summary = $1 where id = $2 and user_id = $3 returning *', [summary, id, user_id])
+        return res.status(200).json({
+            summary,
+            data: result.rows[0]
+        })
+
+    }catch(err){
+        console.error(err)
+        next(err)
+    }
+})
 
 router.delete('/:id', authenticate, async(req, res, next) =>{
     const id = req.params.id;
